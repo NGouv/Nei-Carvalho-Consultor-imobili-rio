@@ -1,5 +1,7 @@
 import { escapeHtml, fetchPublishedProperties, fetchPublishedProperty, supabase } from "./supabase.js";
 import { extractPropertyVideo, parsePropertyVideoUrl } from "./video.js";
+import brandFallbackSvg from "./assets/brand-fallback.svg";
+import logoFallbackPng from "./assets/logo-trans.png";
 
 let properties = [];
 
@@ -112,6 +114,23 @@ function propertyCard(property, index) {
         <div class="property-bottom"><strong>${formatPrice(property.price, property)}</strong><a href="${detailUrl}">Ver imóvel <span aria-hidden="true">→</span></a></div>
       </div>
     </article>`;
+}
+
+function initializeBrandImageFallbacks(root = document) {
+  root.querySelectorAll("img[data-brand-image]").forEach((image) => {
+    if (image.dataset.brandFallbackReady) return;
+    image.dataset.brandFallbackReady = "true";
+    image.addEventListener("error", () => {
+      if (image.dataset.brandFallbackState === "svg") return;
+      if (image.dataset.brandFallbackState === "png") {
+        image.dataset.brandFallbackState = "svg";
+        image.src = brandFallbackSvg;
+        return;
+      }
+      image.dataset.brandFallbackState = "png";
+      image.src = logoFallbackPng;
+    });
+  });
 }
 
 function matchesPriceRange(price, range, purpose) {
@@ -524,7 +543,7 @@ async function initializeDetailPage() {
         ${property.features.length ? `<section class="detail-features"><h2>Características</h2><ul>${property.features.map((feature) => `<li><span aria-hidden="true">✓</span>${escapeHtml(feature)}</li>`).join("")}</ul></section>` : ""}
       </div>
       <aside class="contact-card" aria-label="Contato do corretor">
-        <div class="contact-card-top"><img class="contact-avatar" src="assets/logo-trans.png" alt="Marca Nei Carvalho" width="72" height="72"><div><strong>Nei Carvalho</strong><span>Consultor imobiliário</span></div></div>
+        <div class="contact-card-top"><img class="contact-avatar" src="assets/logo-trans.webp" alt="Marca Nei Carvalho" width="72" height="72" data-brand-image loading="lazy" decoding="async"><div><strong>Nei Carvalho</strong><span>Consultor imobiliário</span></div></div>
         <p>Estou à disposição para ajudar você a conhecer melhor este imóvel.</p>
         <a class="detail-contact-button detail-contact-whatsapp" href="${whatsappIntent}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◉</span> Falar no WhatsApp</a>
         <a class="detail-contact-button detail-contact-outline" href="${whatsappVisit}" target="_blank" rel="noopener noreferrer">Agendar visita</a>
@@ -536,6 +555,7 @@ async function initializeDetailPage() {
       <a href="${whatsappIntent}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◉</span> WhatsApp</a>
     </div>`;
 
+  initializeBrandImageFallbacks(target);
   if (property.video) initializePropertyVideo(target, property.video);
 
   if (propertyImages.length) {
@@ -722,6 +742,7 @@ function initializeReveals() {
 
 function initializeSite() {
   initializeNavigation();
+  initializeBrandImageFallbacks();
   initializeHeroCarousel();
   initializeCatalog();
   initializeDetailPage();
